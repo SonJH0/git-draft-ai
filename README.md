@@ -4,6 +4,8 @@
 
 > 발표는 1~6장을 차례로 따라가면 약 14분입니다. 시연을 포함한 예상 시간입니다. 실습 준비와 오류 해결은 맨 아래에 있습니다. 발표 전에 예제 파일을 원래 상태로 준비하세요.
 
+**첫 실행 순서** · 아래의 ‘설치와 발표 준비’에서 프로젝트를 복제하고 키를 설정합니다. 2장에서 example.py를 한 줄 수정하고 미리보기를 확인합니다. 3장에서 실제 명령을 한 번 실행합니다. 키를 입력할 때는 화면 녹화를 잠시 중지하세요.
+
 ## 1. 같은 연필을 두 번 주문했다면 · 1분
 
 쇼핑몰에서 연필을 두 번 주문했습니다. 상품명으로 검색하면 두 건이 다 보입니다. 고객은 배송이 늦어진 102번 주문만 찾고 싶습니다. 그래서 개발자가 주문 번호로도 검색할 수 있게 코드를 한 줄 고쳤습니다.
@@ -84,7 +86,7 @@ REST API는 프로그램끼리 인터넷 주소와 정해진 요청 방식으로
 
 1. **입력 확인** — 변경 유무를 확인하고 전송할 자료에서 민감한 패턴을 가립니다. 실제 호출에 쓸 키는 환경변수에서 읽습니다.
 2. **요청 작성** — Python이 모델 이름, 생성 옵션, AI의 역할과 규칙을 담은 system 메시지, 변경 자료를 담은 user 메시지를 JSON으로 만듭니다. JSON은 ‘항목 이름과 값’을 짝지은 문서입니다.
-3. **전송** — OpenAI의 `https://api.openai.com/v1/chat/completions`로 HTTPS POST 요청을 보냅니다. 인증 키는 요청 헤더의 Authorization에 Bearer 방식으로 넣습니다. 변경 자료는 본문에 담습니다.
+3. **전송** — 코디세이의 OpenAI 호환 주소 `https://copa.codyssey.kr/v1/chat/completions`로 HTTPS POST 요청을 보냅니다. 인증 키는 요청 헤더의 Authorization에 Bearer 방식으로 넣습니다. 변경 자료는 본문에 담습니다.
 4. **응답 해석** — 응답의 `choices[0].message.content`에서 첫 번째 답변을 꺼냅니다. 그 안의 JSON 문자열을 Python 딕셔너리로 바꿔 제목과 본문을 각각 확인합니다.
 5. **예외 처리** — 인증이 거절되거나 연결이 끊기면 원인을 표시하고 멈춥니다. 잘린 응답이나 빈 필드도 감지합니다. 자동 재시도는 하지 않습니다.
 
@@ -94,16 +96,18 @@ REST API는 프로그램끼리 인터넷 주소와 정해진 요청 방식으로
 
 | 옵션 | 기본값 | 쉽게 설명하면 |
 |---|---|---|
-| `--model` | gpt-4.1-mini | 글을 쓸 모델을 정합니다. 선택한 모델에 따라 지원 옵션, 비용, 속도가 달라질 수 있습니다. |
+| `--model` | gpt-5.4-mini | 글을 쓸 모델을 정합니다. 선택한 모델에 따라 지원 옵션, 비용, 속도가 달라질 수 있습니다. |
 | `--temperature` | 0.2 | 낮을수록 익숙하고 비슷한 표현을 고르는 경향이 있습니다. 높이면 다양한 표현이 나올 수 있습니다. 낮춰도 사실을 보장하지는 않습니다. |
 | `--max-tokens` | 800 | 답변에 쓸 수 있는 토큰의 상한입니다. 토큰은 문장을 나눈 작은 단위입니다. 한글 한 글자와 항상 일치하지 않습니다. |
+
+코디세이 모델 목록에서 차감 배수가 0.5인 gpt-5.4-mini를 선택했습니다. GPT-5.4 mini, GPT-5.4, GPT-5.5 요청에는 temperature를 조정할 수 있도록 reasoning_effort를 none으로 설정합니다. 코디세이의 실제 옵션 지원 여부는 사용 시 확인하세요.
 
 업무 기록에는 표현의 일관성이 중요해 0.2로 정했습니다. 출력 한도가 너무 작으면 테스트 방법이 끝나기 전에 잘릴 수 있습니다. 한도를 늘려도 꼭 길게 쓰는 것은 아닙니다. 과제의 max_tokens에 해당하는 값을 이 코드에서는 요청 본문의 `max_completion_tokens`로 보냅니다. 제목의 글자 수는 Python에서 따로 셉니다.
 
 아래는 각각 따로 쓰는 명령입니다. 두 줄을 모두 실행하면 총 두 번 요청합니다. 단일 하이픈 형식도 지원합니다.
 
 ```powershell
-python -m draft commit -model gpt-4.1-mini -temperature 0.2 -max-tokens 300
+python -m draft commit -model gpt-5.4-mini -temperature 0.2 -max-tokens 300
 python -m draft pr --safe-mode --temperature 0.3 --max-tokens 800
 ```
 
@@ -159,7 +163,7 @@ python -m draft --help
 python -m unittest -v
 ```
 
-GitHub에서는 초록색 Code 버튼에서 HTTPS 주소를 복사한 뒤 `git clone 복사한주소 git-draft`를 실행하고 `cd git-draft`로 이동합니다. 별도 배포 ZIP에 git-draft.bundle이 있다면 압축을 푼 폴더에서 아래 명령으로 이력까지 복원할 수 있습니다.
+GitHub에서는 `git clone https://github.com/SonJH0/git-draft-ai.git git-draft`를 실행하고 `cd git-draft`로 이동합니다. 별도 배포 ZIP에 git-draft.bundle이 있다면 압축을 푼 폴더에서 아래 명령으로 이력까지 복원할 수 있습니다.
 
 ```powershell
 git clone ./git-draft.bundle practice
@@ -176,16 +180,16 @@ git commit -m "실습 시작점"
 
 ### API 키 설정
 
-[OpenAI API 키 관리](https://platform.openai.com/api-keys)에서 사용할 키와 API 이용 가능 여부를 확인합니다. PowerShell에서 아래 블록을 실행한 뒤 입력창에만 키를 붙여 넣습니다. 화면에는 원문이 표시되지 않습니다. 이 터미널에서 실행하는 프로그램은 환경변수를 읽을 수 있습니다.
+코디세이에서 발급받은 **텍스트(OpenAI) 호환 가상 키**를 준비합니다. 개인 OpenAI 키와 Anthropic용 키는 사용하지 않습니다. 이 프로그램은 코디세이로만 요청하며 개인용 OPENAI_API_KEY를 읽어 인증하지 않습니다. PowerShell에서 아래 블록을 실행한 뒤 입력창에만 키를 붙여 넣습니다. 화면에는 원문이 표시되지 않습니다. 이 터미널에서 실행하는 프로그램은 환경변수를 읽을 수 있습니다.
 
 ```powershell
-$secret = Read-Host "OpenAI API Key" -AsSecureString
-$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new("", $secret).Password
+$secret = Read-Host "Codyssey OpenAI virtual key" -AsSecureString
+$env:CODYSSEY_API_KEY = [System.Net.NetworkCredential]::new("", $secret).Password
 Remove-Variable secret
-if ($env:OPENAI_API_KEY) { "키 설정 완료" }
+if ($env:CODYSSEY_API_KEY) { "키 설정 완료" }
 ```
 
-2장에서 파일을 수정한 뒤 `python -m draft --preview`로 먼저 확인하고 3장의 실제 명령을 실행합니다. 키를 지울 때는 `Remove-Item Env:OPENAI_API_KEY`를 실행합니다. 키를 채팅, 소스, README, 캡처에 넣지 않습니다.
+2장에서 파일을 수정한 뒤 `python -m draft --preview`로 먼저 확인하고 3장의 실제 명령을 실행합니다. 키를 지울 때는 `Remove-Item Env:CODYSSEY_API_KEY`를 실행합니다. 키를 채팅, 소스, README, 캡처에 넣지 않습니다.
 
 ### 보안과 비용
 
@@ -199,7 +203,7 @@ if ($env:OPENAI_API_KEY) { "키 설정 완료" }
 |---|---|
 | No module named draft | draft 폴더의 바로 위에서 실행했는지 확인합니다. |
 | 변경 사항이 없습니다 | 파일을 저장했는지, 이미 커밋했는지 확인합니다. |
-| OPENAI_API_KEY 또는 HTTP 401 | 같은 터미널에서 유효한 키를 다시 설정합니다. |
+| CODYSSEY_API_KEY 또는 HTTP 401 | 같은 터미널에서 유효한 키를 다시 설정합니다. |
 | HTTP 400 / 403 / 404 | 모델 이름, 사용 권한, JSON 응답과 옵션 지원을 확인합니다. |
 | HTTP 429 | 사용 한도나 잔액을 확인하고 반복 실행을 멈춥니다. |
 | 네트워크 오류 | 인터넷 연결과 API 접속 허용 여부를 확인합니다. 응답 대기 제한은 30초입니다. |
@@ -212,9 +216,9 @@ if ($env:OPENAI_API_KEY) { "키 설정 완료" }
 | draft/changes.py | Git 읽기, 전송 대상 제한과 가림 처리 |
 | draft/api.py | 프롬프트, HTTP 요청과 응답 해석, 오류 구분 |
 | draft/__main__.py | 명령 선택, 출력 검증, 호출 횟수 |
-| tests/test_draft.py | 임시 Git 저장소와 모의 API로 실행하는 9개 테스트 |
+| tests/test_draft.py | 임시 Git 저장소와 모의 API로 실행하는 11개 테스트 |
 | example.py | 검색 조건을 직접 수정해 보는 시연 파일 |
 
 테스트는 실제 Git을 실행합니다. 네트워크 요청은 모의 응답으로 대체하므로 실제 인증과 모델의 문장 품질은 별도로 확인해야 합니다. 실제 확인 기준은 변경된 파일명, 변경과 일치하는 요약, 제목 두 개, 본문 세 항목, 호출 시도 1회가 함께 보이는 것입니다.
 
-[OpenAI 모델 안내](https://developers.openai.com/api/docs/models/gpt-4.1-mini) · [Chat Completions 참고 문서](https://platform.openai.com/docs/api-reference/chat/create)
+[OpenAI 모델 안내](https://developers.openai.com/api/docs/models/gpt-5.4-mini) · [Chat Completions 참고 문서](https://platform.openai.com/docs/api-reference/chat/create)
