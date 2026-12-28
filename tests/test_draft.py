@@ -123,9 +123,8 @@ class TestDraft(unittest.TestCase):
         self.assertNotIn("mock", output)
         body = json.loads(request.data)
         self.assertEqual(body["model"], "gpt-5.4-mini")
-        self.assertEqual(body["reasoning_effort"], "none")
-        self.assertEqual(body["temperature"], 0.2)
-        self.assertEqual(body["max_completion_tokens"], 800)
+        self.assertEqual(set(body), {"model", "messages"})
+        self.assertEqual([m["role"] for m in body["messages"]], ["system", "user"])
 
     def test_personal_key_is_ignored(self):
         self.file.write_text("changed")
@@ -134,3 +133,22 @@ class TestDraft(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("CODYSSEY_API_KEY", output)
         send.assert_not_called()
+
+    def test_bad_request_hint(self):
+        self.file.write_text("changed")
+        response = io.BytesIO(b'{"error":{"param":"temperature","message":"sensitive text"}}')
+        rc, out, send = self.cli(error=HTTPError("", 400, "", {}, response))
+        self.assertEqual(rc, 1)
+        self.assertIn("temperature", out)
+        self.assertNotIn("sensitive text", out)
+        send.assert_called_once()
+
+    def test_independent_options(self):
+        self.file.write_text("changed")
+        for args, expected in [(("--temperature", "0"), {"temperature": 0}),
+                               (("--max-tokens", "800"), {"max_completion_tokens": 800})]:
+            rc, _, send = self.cli(*args)
+            self.assertEqual(rc, 0)
+            body = json.loads(send.call_args.args[0].data)
+            self.assertEqual({k: v for k, v in body.items()
+                              if k not in ("model", "messages")}, expected)
