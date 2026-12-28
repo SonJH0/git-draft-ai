@@ -34,8 +34,8 @@ def main():
     p = argparse.ArgumentParser(description="Git 변경을 읽고 한국어 초안을 출력합니다.")
     p.add_argument("command", choices=["all", "commit", "pr"], nargs="?", default="all")
     p.add_argument("--model", "-model", default="gpt-5.4-mini")
-    p.add_argument("--temperature", "-temperature", type=float, default=0.2)
-    p.add_argument("--max-tokens", "-max-tokens", type=int, default=800)
+    p.add_argument("--temperature", "-temperature", type=float, help='생략하면 모델 기본값 사용')
+    p.add_argument("--max-tokens", "-max-tokens", type=int, help='생략하면 서버 기본 한도 사용')
     p.add_argument("--why", default="확인 필요")
     p.add_argument("--requirements", default="")
     size = p.add_mutually_exclusive_group()
@@ -45,7 +45,8 @@ def main():
     modes.add_argument("--preview", action="store_true", help="전송 자료만 확인")
     modes.add_argument("--demo", action="store_true", help="고정 예시로 출력 연습")
     opt = p.parse_args()
-    if not 0 <= opt.temperature <= 2 or opt.max_tokens < 1:
+    if ((opt.temperature is not None and not 0 <= opt.temperature <= 2)
+            or (opt.max_tokens is not None and opt.max_tokens < 1)):
         p.error("temperature는 0~2, max-tokens는 양수여야 합니다.")
     calls = 0
     try:

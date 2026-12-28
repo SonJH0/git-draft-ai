@@ -1,5 +1,6 @@
 """REST 요청과 응답 해석."""
 import json
+import re
 import urllib.request
 from urllib.error import HTTPError, URLError
 
@@ -21,13 +22,30 @@ def payload(options, data):
         "모든 값이 비어 있지 않은 문자열인 JSON 객체만 반환하세요. 필드 규칙 "
         + json.dumps(fields, ensure_ascii=False)
     )
-    body = {"model": options.model, "temperature": options.temperature,
-            "max_completion_tokens": options.max_tokens,
+    body = {"model": options.model,
             "messages": [{"role": "system", "content": prompt},
                          {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]}
-    if options.model in {"gpt-5.4-mini", "gpt-5.4", "gpt-5.5"}:
-        body["reasoning_effort"] = "none"
+    if options.temperature is not None:
+        body["temperature"] = options.temperature
+    if options.max_tokens is not None:
+        body["max_completion_tokens"] = options.max_tokens
     return body
+
+
+def error_hint(exc):
+    """응답 원문에는 키나 코드가 포함될 수 있어 알려진 항목만 표시한다."""
+    try:
+        with exc:
+            detail = exc.read(8192).decode("utf-8", errors="replace").lower()
+    except (OSError, ValueError, AttributeError):
+        return ""
+    labels = ("unsupported_parameter", "unsupported_value", "invalid_request_error",
+              "invalid_api_key", "model_not_found", "context_length_exceeded",
+              "insufficient_quota", "temperature", "max_completion_tokens",
+              "max_tokens", "reasoning_effort", "messages", "model", "system",
+              "authorization", "api_key", "quota", "protocol", "provider")
+    found = [label for label in labels if re.search(r"\b" + label + r"\b", detail)]
+    return " · 서버 응답 키워드 " + ", ".join(found) if found else ""
 
 
 def generate(body, key):
@@ -48,7 +66,8 @@ def generate(body, key):
         reasons = {400: "요청 형식이나 모델 옵션 확인", 401: "API 키 인증 실패",
                    403: "접근 권한 부족", 404: "모델 또는 주소 확인",
                    429: "요청 한도 또는 잔액 확인"}
-        raise RuntimeError(f"HTTP {exc.code} · " + reasons.get(exc.code, "API 서버 오류")) from None
+        reason = reasons.get(exc.code, "API 서버 오류")
+        raise RuntimeError(f"HTTP {exc.code} · {reason}{error_hint(exc)}") from None
     except (URLError, OSError) as exc:
         raise RuntimeError(f"네트워크 연결 실패 또는 시간 초과 ({type(exc).__name__})") from None
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
