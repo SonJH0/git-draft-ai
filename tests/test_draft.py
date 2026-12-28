@@ -32,7 +32,7 @@ class TestDraft(unittest.TestCase):
 
     def cli(self, *args, error=None, response=None, auth=True):
         stream = io.StringIO()
-        with patch("sys.argv", ["draft", *args]), patch.dict(os.environ, {"OPENAI_API_KEY": "mock" if auth else ""}), \
+        with patch("sys.argv", ["draft", *args]), patch.dict(os.environ, {"CODYSSEY_API_KEY": "mock" if auth else ""}), \
                 patch("urllib.request.urlopen", side_effect=error) as send, \
                 redirect_stdout(stream), redirect_stderr(stream):
             send.return_value.__enter__.return_value = io.BytesIO(response or json.dumps({
@@ -110,3 +110,27 @@ class TestDraft(unittest.TestCase):
         self.assertEqual((len(lines[3]), len(lines[5])), (72, 80))
         with self.assertRaises(ValueError):
             render(dict(RESULT, why=" "), "pr")
+
+    def test_codyssey_request(self):
+        self.file.write_text("changed")
+        rc, output, send = self.cli()
+        self.assertEqual(rc, 0)
+        send.assert_called_once()
+        request = send.call_args.args[0]
+        self.assertEqual(request.full_url, "https://copa.codyssey.kr/v1/chat/completions")
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(request.get_header("Authorization"), "Bearer mock")
+        self.assertNotIn("mock", output)
+        body = json.loads(request.data)
+        self.assertEqual(body["model"], "gpt-5.4-mini")
+        self.assertEqual(body["reasoning_effort"], "none")
+        self.assertEqual(body["temperature"], 0.2)
+        self.assertEqual(body["max_completion_tokens"], 800)
+
+    def test_personal_key_is_ignored(self):
+        self.file.write_text("changed")
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "personal"}):
+            rc, output, send = self.cli(auth=False)
+        self.assertEqual(rc, 1)
+        self.assertIn("CODYSSEY_API_KEY", output)
+        send.assert_not_called()
