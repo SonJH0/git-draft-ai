@@ -33,7 +33,7 @@ def render(result, command):
 def main():
     p = argparse.ArgumentParser(description="Git 변경을 읽고 한국어 초안을 출력합니다.")
     p.add_argument("command", choices=["all", "commit", "pr"], nargs="?", default="all")
-    p.add_argument("--model", "-model", default="gpt-4.1-mini")
+    p.add_argument("--model", "-model", default="gpt-5.4-mini")
     p.add_argument("--temperature", "-temperature", type=float, default=0.2)
     p.add_argument("--max-tokens", "-max-tokens", type=int, default=800)
     p.add_argument("--why", default="확인 필요")
@@ -70,9 +70,10 @@ def main():
                           what="상품명과 주문 번호로 검색할 수 있습니다.",
                           test="같은 상품의 주문 두 건 중 한 주문 번호를 검색해 해당 건만 표시되는지 확인합니다.")
         else:
-            key = os.getenv("OPENAI_API_KEY", "").strip()
+            key = os.getenv("CODYSSEY_API_KEY", "").strip()
             if not key:
-                raise ValueError("OPENAI_API_KEY 환경변수를 설정하세요.")
+                raise ValueError("코디세이 OpenAI 호환 키를 CODYSSEY_API_KEY 환경변수로 설정하세요.")
+            print(f"코디세이 · {opt.model}")
             calls += 1
             result = generate(body, key)
         print(render(result, opt.command))

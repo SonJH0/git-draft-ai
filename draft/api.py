@@ -3,7 +3,7 @@ import json
 import urllib.request
 from urllib.error import HTTPError, URLError
 
-URL = "https://api.openai.com/v1/chat/completions"
+URL = "https://copa.codyssey.kr/v1/chat/completions"
 
 
 def payload(options, data):
@@ -21,14 +21,18 @@ def payload(options, data):
         "모든 값이 비어 있지 않은 문자열인 JSON 객체만 반환하세요. 필드 규칙 "
         + json.dumps(fields, ensure_ascii=False)
     )
-    return {"model": options.model, "temperature": options.temperature,
+    body = {"model": options.model, "temperature": options.temperature,
             "max_completion_tokens": options.max_tokens,
-            "response_format": {"type": "json_object"},
             "messages": [{"role": "system", "content": prompt},
                          {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]}
+    if options.model in {"gpt-5.4-mini", "gpt-5.4", "gpt-5.5"}:
+        body["reasoning_effort"] = "none"
+    return body
 
 
 def generate(body, key):
+    if not key.isascii() or not key.isprintable() or " " in key:
+        raise RuntimeError("코디세이 키에 공백이나 잘못된 문자가 있습니다.")
     req = urllib.request.Request(URL, json.dumps(body).encode(), headers={
         "Content-Type": "application/json", "Authorization": "Bearer " + key})
     try:
@@ -36,7 +40,10 @@ def generate(body, key):
             choice = json.load(response)["choices"][0]
         if choice.get("finish_reason") == "length":
             raise RuntimeError("출력 한도 초과. --max-tokens를 늘려 주세요.")
-        return json.loads(choice["message"]["content"])
+        content = choice["message"]["content"].strip()
+        if content.startswith("```") and content.endswith("```"):
+            content = content[3:-3].removeprefix("json").strip()
+        return json.loads(content)
     except HTTPError as exc:
         reasons = {400: "요청 형식이나 모델 옵션 확인", 401: "API 키 인증 실패",
                    403: "접근 권한 부족", 404: "모델 또는 주소 확인",

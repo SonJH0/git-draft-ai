@@ -8,6 +8,7 @@ from pathlib import Path
 def git(*args):
     env = os.environ.copy()
     env.pop("OPENAI_API_KEY", None)
+    env.pop("CODYSSEY_API_KEY", None)
     result = subprocess.run(
         ["git", "-c", "core.quotePath=false", *args],
         env=env, capture_output=True, encoding="utf-8", errors="replace",
